@@ -1,0 +1,55 @@
+# Scaffold Changelog & Lineage
+
+This repository instance was created from the **agentic-dev-scaffold**
+template. This file tracks which template version the instance adopted and
+how to move between versions. The project's own changelog, if any, lives
+elsewhere — this file is about the scaffolding only.
+
+**Scaffold version adopted by this instance:** v0.2.1
+*(update this line when upgrading; the onboarding PR should confirm it)*
+
+## Upgrading an instance
+
+1. Diff this instance against the template tag you are moving to
+   (e.g., `git remote add scaffold <template-url> && git fetch scaffold --tags
+   && git diff scaffold/v0.2.0..scaffold/v0.3.0 -- . ':!docs/context' ':!docs/agreements'`).
+2. Cherry-pick or apply the changes, **keeping project tunings** (the Sync
+   Triangle content, `applyTo` globs, layout map) — upgrades change
+   procedures and templates, not your project truth.
+3. Re-run `scripts/tuning-status.sh` and the CI gates.
+4. Land as one PR titled `scaffold: upgrade to vX.Y.Z`; append a
+   `docs/agreements/retro-log.md` row (class `scaffold-upgrade`).
+
+## Upstreaming (instance → template)
+
+When a retro fix is project-agnostic, open a matching PR on the template
+repository and mark the retro-log Fix cell `[upstreamed]` — see
+`.github/skills/retro/SKILL.md`, Upstreaming. That is how future projects
+inherit what this one learned.
+
+## Versions
+
+### v0.2.1 — 2026-07-03
+
+- Added `CLAUDE.md` shim (`@AGENTS.md` + `@.github/copilot-instructions.md`
+  imports) so Claude Code loads the same always-on context as the Copilot
+  surfaces, regardless of native AGENTS.md support status.
+
+### v0.2.0 — 2026-07-03
+
+- Added `project-onboarding` skill and `/onboard-project` prompt: tuning is
+  now a procedure an agent executes (inventory → gap interview →
+  run-verified commands → fill CUSTOMIZE → evidence PR).
+- Added `scripts/tuning-status.sh`; CI surfaces untuned state as warnings.
+- Added the second improvement loop: retro Upstreaming section + this
+  lineage file; template versions are tags on the template repository.
+- README: getting-started rewritten around onboarding; lineage section.
+
+### v0.1.0 — 2026-07-03
+
+- Initial 40-file scaffold: AGENTS.md constitution (§1–§9); seven skills
+  (context-collection, context-distillation, plan-management + frontier/
+  new-task scripts + canonical bodies, task-routing, session-orchestration,
+  verification, retro); three roles; five prompts; issue forms + PR
+  template; CI + copilot-setup-steps placeholders; docs tree; label
+  bootstrap.
