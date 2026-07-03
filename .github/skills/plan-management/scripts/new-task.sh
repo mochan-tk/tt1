@@ -14,7 +14,7 @@
 #   -R  Target repository (optional; defaults to current repo)
 #   --ready  Also add the ai:ready label (only when the brief is complete)
 #
-# Requires: GitHub CLI (gh) >= 2.94 for --parent and --add-blocked-by.
+# Requires: GitHub CLI (gh) >= 2.94 for --parent and --blocked-by.
 
 set -euo pipefail
 
@@ -45,14 +45,22 @@ command -v gh >/dev/null 2>&1 || { echo "error: gh CLI not found" >&2; exit 1; }
 LABELS="type:task,exec:${EXEC}"
 $READY && LABELS+=",ai:ready"
 
-URL=$(gh issue create "${REPO_ARGS[@]}" \
-  --title "$TITLE" --body-file "$BODY" \
+# One creation call wires parent, labels, and dependencies atomically —
+# a create-then-edit sequence could leak an unwired task into the frontier
+# if the edit step failed.
+CREATE_ARGS=(--title "$TITLE" --body-file "$BODY" \
   --label "$LABELS" --parent "$PARENT")
+if [[ -n "$DEPS" ]]; then
+  CREATE_ARGS+=(--blocked-by "$DEPS")
+fi
+
+# ${arr[@]+...} guards the empty-array expansion that aborts under `set -u`
+# on macOS bash 3.2 (same idiom as scripts/tuning-status.sh).
+URL=$(gh issue create ${REPO_ARGS[@]+"${REPO_ARGS[@]}"} "${CREATE_ARGS[@]}")
 NUM="${URL##*/}"
 echo "Created task #${NUM} under epic #${PARENT}: ${URL}"
 
 if [[ -n "$DEPS" ]]; then
-  gh issue edit "$NUM" "${REPO_ARGS[@]}" --add-blocked-by "$DEPS"
   echo "Wired dependencies: #${NUM} blocked by ${DEPS}"
 fi
 
