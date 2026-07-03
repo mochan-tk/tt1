@@ -63,14 +63,14 @@ web UI).
 # Create an Epic (body: copy of templates/epic-body.md, filled in)
 gh issue create --title "Epic: <outcome>" --label "type:epic" --body-file epic-body.md
 
-# Create a Task under Epic #12, blocked by #14 and #15
-# (.github/skills/plan-management/scripts/new-task.sh wraps these two steps; body: copy of
-#  templates/task-body.md, filled in)
-gh issue create --title "<task title>" --label "type:task,exec:cloud" \
-  --body-file task-body.md --parent 12
-gh issue edit <new-number> --add-blocked-by 14,15 --add-label "ai:ready"
+# Create a Task under Epic #12, blocked by #14 and #15 — one call wires
+# parent, labels, and dependencies atomically
+# (.github/skills/plan-management/scripts/new-task.sh wraps this call; body:
+#  copy of templates/task-body.md, filled in)
+gh issue create --title "<task title>" --label "type:task,exec:cloud,ai:ready" \
+  --body-file task-body.md --parent 12 --blocked-by 14,15
 
-# Re-wire ordering
+# Re-wire ordering on an EXISTING issue (only here does edit stay in play)
 gh issue edit 23 --add-blocked-by 22
 gh issue edit 23 --remove-blocked-by 14
 
