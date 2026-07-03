@@ -11,7 +11,9 @@ REPO_ARGS=()
 [[ "${1:-}" == "-R" && -n "${2:-}" ]] && REPO_ARGS=(--repo "$2")
 command -v gh >/dev/null 2>&1 || { echo "error: gh CLI not found" >&2; exit 1; }
 
-create() { gh label create "$1" "${REPO_ARGS[@]}" --color "$2" --description "$3" --force; }
+# ${arr[@]+"${arr[@]}"} guards the empty-array expansion, which is an unbound
+# variable under `set -u` on bash 3.2 (macOS /bin/bash); fixed in bash 4.4.
+create() { gh label create "$1" ${REPO_ARGS[@]+"${REPO_ARGS[@]}"} --color "$2" --description "$3" --force; }
 
 create "type:epic"    "5319E7" "Outline item; parent of Task sub-issues (plan-management)"
 create "type:task"    "0E8A16" "Self-contained work order for one agent session"

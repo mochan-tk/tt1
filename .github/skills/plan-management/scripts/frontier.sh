@@ -34,12 +34,12 @@ command -v gh >/dev/null 2>&1 || { echo "error: gh CLI not found" >&2; exit 1; }
 blockers_of() {
   local num="$1" json
   # Preferred: JSON field (field name may vary by gh version; fall back on error).
-  if json=$(gh issue view "$num" "${REPO_ARGS[@]}" --json blockedBy 2>/dev/null); then
+  if json=$(gh issue view "$num" ${REPO_ARGS[@]+"${REPO_ARGS[@]}"} --json blockedBy 2>/dev/null); then
     printf '%s\n' "$json" | grep -o '"number":[[:space:]]*[0-9]\+' | grep -o '[0-9]\+' || true
     return 0
   fi
   # Fallback: parse the "Blocked by:" row of the default text output.
-  gh issue view "$num" "${REPO_ARGS[@]}" 2>/dev/null \
+  gh issue view "$num" ${REPO_ARGS[@]+"${REPO_ARGS[@]}"} 2>/dev/null \
     | awk '/^Blocked by:/ {print}' \
     | grep -oE '([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)?#[0-9]+' \
     | sed 's/^#//' || true
@@ -52,16 +52,18 @@ blocker_closed() {
     local repo="${ref%%#*}" n="${ref##*#}"
     state=$(gh issue view "$n" --repo "$repo" --json state -q .state 2>/dev/null || echo "UNKNOWN")
   else
-    state=$(gh issue view "$ref" "${REPO_ARGS[@]}" --json state -q .state 2>/dev/null || echo "UNKNOWN")
+    state=$(gh issue view "$ref" ${REPO_ARGS[@]+"${REPO_ARGS[@]}"} --json state -q .state 2>/dev/null || echo "UNKNOWN")
   fi
   [[ "$state" == "CLOSED" ]]
 }
 
 # Read line-by-line instead of `mapfile` (a bash 4+ builtin absent from the
 # bash 3.2 that ships as /bin/bash on macOS, where this script also runs).
+# ${arr[@]+"${arr[@]}"} guards the empty-array expansion, which is an unbound
+# variable under `set -u` on bash 3.2 (macOS /bin/bash); fixed in bash 4.4.
 CANDIDATES=()
 while IFS= read -r cand; do CANDIDATES+=("$cand"); done < <(gh issue list \
-  "${REPO_ARGS[@]}" --state open --label "ai:ready" --limit 200 \
+  ${REPO_ARGS[@]+"${REPO_ARGS[@]}"} --state open --label "ai:ready" --limit 200 \
   --json number,title \
   --template '{{range .}}{{.number}}{{"\t"}}{{.title}}{{"\n"}}{{end}}')
 
