@@ -5,7 +5,7 @@ template. This file tracks which template version the instance adopted and
 how to move between versions. The project's own changelog, if any, lives
 elsewhere — this file is about the scaffolding only.
 
-**Scaffold version adopted by this instance:** v0.4.0
+**Scaffold version adopted by this instance:** v0.5.0
 *(update this line when upgrading; the onboarding PR should confirm it)*
 
 ## Upgrading an instance
@@ -28,6 +28,32 @@ repository and mark the retro-log Fix cell `[upstreamed]` — see
 inherit what this one learned.
 
 ## Versions
+
+### v0.5.0 — 2026-07-04
+
+Self-tuning loop (Epic #19): scaffold friction observed during development
+now accumulates in a countable ledger, a monthly deterministic job surfaces
+what is overdue, and the loop is proven end-to-end on a real deviation.
+
+- Candidate ledger (#20): `retro:candidate` label added to
+  `scripts/setup-labels.sh`; the retro skill gains a Candidate ledger
+  section (search before filing → file or +1 → promote at the 2nd
+  occurrence; occurrence count = 1 filing + N occurrence comments); the
+  session-orchestration outcome format and the PR template gain a
+  "Scaffold friction" prompt so first occurrences get recorded.
+- Hygiene automation (#21): `scripts/retro-hygiene.sh` prints a
+  deterministic Markdown report — open candidates with occurrence counts,
+  ages in days and PROMOTION OVERDUE flags, plus `AGENTS.md` /
+  `.github/copilot-instructions.md` line counts against the ~150-line
+  Budget-rule target — and `--create-issue` files it as the idempotent
+  monthly "Retro hygiene review <YYYY-MM>" issue labeled `needs:human`.
+  `.github/workflows/retro-hygiene.yml` runs it on the 1st of every month
+  (plus `workflow_dispatch`).
+- Live retro demo (#22): the branch-name deviation (app-generated branch
+  names instead of `task/<n>-<slug>`, declared on six merged PRs) is
+  promoted into a real `retro:` fix — AGENTS.md §4 clause,
+  session-orchestration mapping update, retro-log row — closing its
+  candidate issue so future PRs no longer need the deviation note.
 
 ### v0.4.0 — 2026-07-04
 

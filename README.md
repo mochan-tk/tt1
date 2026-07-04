@@ -54,12 +54,14 @@ SCAFFOLD-CHANGELOG.md              Template lineage: adopted version, upgrade pa
   ISSUE_TEMPLATE/                  Web forms mirroring the canonical bodies
   PULL_REQUEST_TEMPLATE.md         Evidence table + deviations + checklist
   workflows/                       ci.yml (quality + scaffold-self-check jobs),
-                                   copilot-setup-steps.yml (cloud agent env)
+                                   copilot-setup-steps.yml (cloud agent env),
+                                   retro-hygiene.yml (monthly review issue)
 .vscode/mcp.json                   MCP servers for interactive surfaces
 docs/context/                      Phase-1 raw intake
 docs/agreements/                   Phase-2 reviewed truth (+ retro-log.md)
 scripts/check-md-links.sh          Markdown path references resolve (scaffold-self-check)
 scripts/check-template-sync.sh     Issue forms <-> body templates in sync (scaffold-self-check)
+scripts/retro-hygiene.sh           Retro candidates + always-on budget report (--create-issue)
 scripts/setup-labels.sh            Bootstrap the canonical label set
 scripts/setup-project.sh           Bootstrap the optional Projects v2 roadmap board
 scripts/setup-ruleset.sh           Bootstrap the step-5 branch ruleset (created disabled)
@@ -137,7 +139,10 @@ degrades every request a little.
      let it spawn one child session per task (`/start-task` inside each);
      `exec:ide` → a human pairs in the IDE (hardware work lands here).
    - PRs flow through the gates; on deviations run `/replan`; periodically
-     run `/retro` so the system learns.
+     run `/retro` so the system learns. The monthly `retro-hygiene`
+     workflow (`.github/workflows/retro-hygiene.yml`) files the
+     `Retro hygiene review <YYYY-MM>` issue automatically, surfacing
+     promotion-overdue retro candidates and always-on budget drift.
 
 ## Scaffold lineage & upgrades (the second loop)
 
