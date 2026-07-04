@@ -76,16 +76,22 @@ is the point.
 
 1. Dispatch only from the frontier (`plan-management` skill), after checking
    that concurrently dispatched tasks have disjoint File-ownership paths.
-2. When delegating, pass the issue number only — the issue is the brief. If
+2. **Issue-first, dedicated-session — no exceptions for infra/ops.** Ad-hoc
+   requests (e.g. a human asking "can you deploy this?"), and cloud/deploy/
+   infra work in general (provisioning, secrets, deploy unblocking), get a
+   Task issue created *before* any work begins, and run in a dedicated child
+   session like any other task — never inline in the parent. No issue, no
+   work: evidence recorded after the fact on a closed issue does not count.
+3. When delegating, pass the issue number only — the issue is the brief. If
    you feel the need to add substantial instructions in the dispatch message,
    the brief is incomplete: fix the issue first.
-3. Steer with short course-correction messages when session logs show drift;
+4. Steer with short course-correction messages when session logs show drift;
    prefer steering over restarting.
-4. On receiving a report: verify the record exists on the issue and spot-check
+5. On receiving a report: verify the record exists on the issue and spot-check
    the evidence with your own `gh` calls before updating labels/Project state
    or dispatching dependents. An unrecorded report is returned to the child
    with one instruction: record first.
-5. Route `needs-replan` outcomes to the planner procedure
+6. Route `needs-replan` outcomes to the planner procedure
    (`plan-management` §Replanning) and post the rationale on the Epic.
 
 ## Escalation to humans
