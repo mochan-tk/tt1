@@ -8,22 +8,27 @@
 # project item when the issue is already on the board.
 #
 # Usage:
-#   setup-project.sh init  --owner <login> [--title <title>] [-R owner/repo]
-#   setup-project.sh dates --owner <login> --project <number> --issue <n>
-#                          --start YYYY-MM-DD --target YYYY-MM-DD [-R owner/repo]
+#   setup-project.sh init  [--owner <login>] [--title <title>] [-R owner/repo]
+#   setup-project.sh dates --project <number> --issue <n>
+#                          --start YYYY-MM-DD --target YYYY-MM-DD
+#                          [--owner <login>] [-R owner/repo]
 #   setup-project.sh --help
 #
 # Subcommands:
 #   init   Create (or reuse) a Projects v2 board titled "<repo> roadmap" by
 #          default, add DATE fields `Start date` and `Target date` if
 #          missing, link the project to the repository, and print the
-#          project number and URL. Re-running is a no-op.
+#          project number and URL. Re-running is a no-op. Projects v2
+#          boards are always user/org-owned (repo-owned boards no longer
+#          exist); the repo link makes the board show up in the
+#          repository's Projects tab.
 #   dates  Add issue <n> to project <number> (reusing the item when already
 #          present) and set both date fields. Dates must be YYYY-MM-DD; a
 #          target date earlier than the start date is rejected.
 #
 # Options:
-#   --owner <login>          Project owner login (user or org). Required.
+#   --owner <login>          Project owner login (user or org). Default: the
+#                            owner of the target repository.
 #   --title <title>          init: board title. Default: "<repo> roadmap".
 #   --project <number>       dates: project number (printed by init).
 #   --issue <n>              dates: issue number to schedule.
@@ -62,6 +67,7 @@ require_tools() {
 
 REPO=""
 REPO_NAME=""
+REPO_OWNER=""
 
 resolve_repo() {
   if [[ -z "$REPO" ]]; then
@@ -69,6 +75,7 @@ resolve_repo() {
   fi
   [[ "$REPO" == */* ]] || usage_error "repository must be owner/repo, got: $REPO"
   REPO_NAME="${REPO##*/}"
+  REPO_OWNER="${REPO%%/*}"
 }
 
 # Print the ID of the field named "$3" in project "$1" of owner "$2", or
@@ -100,10 +107,11 @@ cmd_init() {
         usage_error "unknown argument for init: $1" ;;
     esac
   done
-  [[ -n "$owner" ]] || usage_error "init requires --owner <login>"
-
   require_tools
   resolve_repo
+  # Projects v2 boards are user/org-owned, so default to the repo owner to
+  # keep the board next to the repository it visualizes.
+  [[ -n "$owner" ]] || owner="$REPO_OWNER"
   [[ -n "$title" ]] || title="$REPO_NAME roadmap"
 
   # Select strictly by exact title match among the owner's open projects, so
@@ -140,6 +148,9 @@ cmd_init() {
   # Safe to repeat: linking an already-linked repository succeeds silently.
   gh project link "$number" --owner "$owner" --repo "$REPO"
   echo "Linked project #$number to $REPO."
+  echo "The board is owned by '$owner' (Projects v2 boards are always"
+  echo "user/org-owned) and, via this link, is visible in the repository's"
+  echo "Projects tab: https://github.com/$REPO/projects"
 
   local url
   url="$(gh project view "$number" --owner "$owner" --format json --jq '.url')"
@@ -177,8 +188,8 @@ cmd_dates() {
         usage_error "unknown argument for dates: $1" ;;
     esac
   done
-  [[ -n "$owner" && -n "$project" && -n "$issue" && -n "$start" && -n "$target" ]] \
-    || usage_error "dates requires --owner, --project, --issue, --start and --target"
+  [[ -n "$project" && -n "$issue" && -n "$start" && -n "$target" ]] \
+    || usage_error "dates requires --project, --issue, --start and --target"
 
   # Patterns live in variables: quoted regexes break on bash 3.2.
   local num_re='^[0-9]+$' date_re='^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
@@ -193,6 +204,7 @@ cmd_dates() {
 
   require_tools
   resolve_repo
+  [[ -n "$owner" ]] || owner="$REPO_OWNER"
 
   # Resolving the URL via the API also fails fast when the issue is missing.
   local issue_url project_id start_field_id target_field_id item_id

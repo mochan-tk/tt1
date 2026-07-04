@@ -122,9 +122,12 @@ degrades every request a little.
    enforcement disabled, so a human reviews and enables it in repository
    settings (Settings → Rules → Rulesets) before it gates anything.
 6. *(Optional)* bootstrap a Projects v2 roadmap board:
-   `scripts/setup-project.sh init --owner <login>` creates (or reuses)
+   `scripts/setup-project.sh init` creates (or reuses)
    "<repo> roadmap" with `Start date` / `Target date` fields and links it
-   to the repo; schedule issues with the `dates` subcommand. One manual
+   to the repo; schedule issues with the `dates` subcommand. The board is
+   owned by the repo owner by default (Projects v2 boards are always
+   user/org-owned) and the repo link makes it visible in the repository's
+   Projects tab. One manual
    step remains — create the Roadmap view in the project UI (see
    `.github/skills/plan-management/SKILL.md`, Roadmap scheduling). At org
    level you can additionally define issue types (Epic/Task) and a Project

@@ -89,15 +89,22 @@ Bootstrap the board once per repository (idempotent: reuses the same-title
 project, skips existing fields, re-links safely):
 
 ```bash
-scripts/setup-project.sh init --owner <login>     # creates "<repo> roadmap"
+scripts/setup-project.sh init      # creates "<repo> roadmap", owner = repo owner
 ```
+
+Projects v2 boards cannot be repo-owned — they always belong to a user or
+org, so the board URL is `github.com/orgs/<owner>/projects/<n>` (or
+`/users/...`). That is normal. `init` links the board to the repository,
+which makes it appear in the repo's **Projects** tab
+(`https://github.com/<owner>/<repo>/projects`) — look for it there. Pass
+`--owner <login>` only to place the board under a different user/org.
 
 Set an issue's schedule span when the Task is created during decomposition,
 and update it whenever replanning moves the schedule (re-running replaces
 both dates on the existing item):
 
 ```bash
-scripts/setup-project.sh dates --owner <login> --project <number> \
+scripts/setup-project.sh dates --project <number> \
   --issue <n> --start 2026-07-07 --target 2026-07-11
 ```
 
