@@ -31,8 +31,11 @@ be sharply tuned the moment a target arrives.
 AGENTS.md                          Operating constitution (all agents, all surfaces)
 CLAUDE.md                          Claude Code shim: @imports AGENTS.md + copilot-instructions
 SCAFFOLD-CHANGELOG.md              Template lineage: adopted version, upgrade path
+.gitignore                         Hygiene: session plan.md, OS/editor cruft stay untracked
 .github/
+  CODEOWNERS                       Human review gate on docs/agreements/ + workflows/
   copilot-instructions.md          Repo practicalities: layout, validated commands, PR mechanics
+  dependabot.yml                   Weekly version updates for pinned GitHub Actions
   instructions/                    Path-scoped rules (docs/, firmware/, code review)
   agents/                          Roles: orchestrator, planner, reviewer (*.agent.md)
   skills/                          Procedures (SKILL.md each):
@@ -50,11 +53,15 @@ SCAFFOLD-CHANGELOG.md              Template lineage: adopted version, upgrade pa
                                    /breakdown-epic /start-task /replan /retro
   ISSUE_TEMPLATE/                  Web forms mirroring the canonical bodies
   PULL_REQUEST_TEMPLATE.md         Evidence table + deviations + checklist
-  workflows/                       ci.yml (gates), copilot-setup-steps.yml (cloud agent env)
+  workflows/                       ci.yml (quality + scaffold-self-check jobs),
+                                   copilot-setup-steps.yml (cloud agent env)
 .vscode/mcp.json                   MCP servers for interactive surfaces
 docs/context/                      Phase-1 raw intake
 docs/agreements/                   Phase-2 reviewed truth (+ retro-log.md)
+scripts/check-md-links.sh          Markdown path references resolve (scaffold-self-check)
+scripts/check-template-sync.sh     Issue forms <-> body templates in sync (scaffold-self-check)
 scripts/setup-labels.sh            Bootstrap the canonical label set
+scripts/setup-ruleset.sh           Bootstrap the step-5 branch ruleset (created disabled)
 scripts/tuning-status.sh           Tuned or not? (report / --ci / --quiet)
 ```
 
@@ -108,6 +115,9 @@ degrades every request a little.
    checks from `ci.yml`; require at least one approval from someone other
    than the author (this is what makes agent PRs human-gated); optionally
    restrict who can modify `.github/workflows/` and `docs/agreements/`.
+   `scripts/setup-ruleset.sh` scripts this: it creates the ruleset with
+   enforcement disabled, so a human reviews and enables it in repository
+   settings (Settings → Rules → Rulesets) before it gates anything.
 6. *(Optional, org level)* define issue types (Epic/Task) and a Project with
    a Blocked view; keep Project fields derived from issues.
 7. **First run:**
