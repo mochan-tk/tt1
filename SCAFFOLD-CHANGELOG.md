@@ -5,7 +5,7 @@ template. This file tracks which template version the instance adopted and
 how to move between versions. The project's own changelog, if any, lives
 elsewhere — this file is about the scaffolding only.
 
-**Scaffold version adopted by this instance:** v0.2.1
+**Scaffold version adopted by this instance:** v0.3.0
 *(update this line when upgrading; the onboarding PR should confirm it)*
 
 ## Upgrading an instance
@@ -28,6 +28,31 @@ repository and mark the retro-log Fix cell `[upstreamed]` — see
 inherit what this one learned.
 
 ## Versions
+
+### v0.3.0 — 2026-07-04
+
+- CI: new `scaffold-self-check` job in `ci.yml` — pinned shellcheck
+  (v0.11.0) over all tracked shell scripts, pinned actionlint (1.7.12)
+  over workflow files, plus two new deterministic consistency checks:
+  `scripts/check-template-sync.sh` (issue forms <-> canonical body
+  templates) and `scripts/check-md-links.sh` (Markdown path references
+  resolve). (#11)
+- Repository hygiene files: `.gitignore` (session `plan.md`, OS/editor
+  cruft), `.github/CODEOWNERS` (human review gate on `docs/agreements/`
+  and `.github/workflows/`), `.github/dependabot.yml` (weekly GitHub
+  Actions version updates). (#10)
+- `scripts/setup-ruleset.sh`: scripted bootstrap for the README step-5
+  branch ruleset (required PR, >= 1 approval, required status checks);
+  safe by default — created with enforcement disabled until a human
+  reviews and enables it. (#10)
+- `new-task.sh` wires parent, labels, and `--blocked-by` dependencies in
+  one `gh issue create` call, so a failed edit step can no longer leak an
+  unwired task into the frontier; plan-management cookbook updated to
+  match. (#9)
+- Fixed bash-3.2 empty-array crashes (`set -u` + empty `"${arr[@]}"` on
+  macOS /bin/bash) in `scripts/setup-labels.sh` and `frontier.sh` using
+  the `${arr[@]+"${arr[@]}"}` guard idiom; same guard applied in
+  `new-task.sh`. (#7, #9)
 
 ### v0.2.1 — 2026-07-03
 

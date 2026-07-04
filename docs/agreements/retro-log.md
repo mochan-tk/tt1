@@ -6,3 +6,5 @@ why a rule exists (a rule with no traceable origin cannot be safely removed).
 
 | Date | Failure class | Fix (asset + change) | Evidence |
 |---|---|---|---|
+| 2026-07-04 | bash-3.2 empty-array crash in helper scripts | helper scripts (`setup-labels.sh`, `frontier.sh`, `new-task.sh`): applied the `${arr[@]+"${arr[@]}"}` guard idiom to empty-array expansions under `set -u`; bash-3.2 runs and shellcheck-clean encoded in the fixing tasks' acceptance criteria, and all tracked scripts now run under the `scaffold-self-check` CI shellcheck step | #7 #9 |
+| 2026-07-04 | scaffold content had no deterministic self-verification | `.github/workflows/ci.yml`: new `scaffold-self-check` job (pinned shellcheck v0.11.0 + actionlint 1.7.12) plus `scripts/check-template-sync.sh` and `scripts/check-md-links.sh` | #11 |
