@@ -86,7 +86,10 @@ board stays a *view* of the issue graph — fields are derived from issues,
 never the reverse (see the Portfolio view row in the Data model).
 
 Bootstrap the board once per repository (idempotent: reuses the same-title
-project, skips existing fields, re-links safely):
+project, skips existing fields, re-links safely). `init` creates the DATE
+fields `Start date` / `Target date` plus a single-select field `Kind`
+(options `Epic`, `Task`) so both issue kinds are distinguishable on the
+board:
 
 ```bash
 scripts/setup-project.sh init      # creates "<repo> roadmap", owner = repo owner
@@ -101,17 +104,19 @@ which makes it appear in the repo's **Projects** tab
 
 Set an issue's schedule span when the Task is created during decomposition,
 and update it whenever replanning moves the schedule (re-running replaces
-both dates on the existing item):
+both dates on the existing item). The same call sets `Kind` automatically
+from the issue's labels — `type:epic` → Epic, `type:task` → Task:
 
 ```bash
 scripts/setup-project.sh dates --project <number> \
   --issue <n> --start 2026-07-07 --target 2026-07-11
 ```
 
-**One-time manual step:** in the project UI, add a *Roadmap* view and pick
-`Start date` / `Target date` as its date fields. View creation is not
-exposed by the GitHub API, so `init` cannot script this part; it reminds
-you on every run.
+**One-time manual steps:** in the project UI, add a *Roadmap* view, pick
+`Start date` / `Target date` as its date fields, and set **Group by** to
+`Kind` so Epics and Tasks render as separate swimlanes. View creation and
+configuration (including Group by) are not exposed by the GitHub API, so
+`init` cannot script this part; it reminds you on every run.
 
 ## Replanning procedure
 
