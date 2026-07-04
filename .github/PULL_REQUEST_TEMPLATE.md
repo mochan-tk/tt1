@@ -24,7 +24,8 @@ None.
 ## Follow-ups
 
 <!-- Suggested downstream issue changes (feeds the replanning procedure), or
-     "None". -->
+     "None". Scaffold friction observed? File or +1 a retro:candidate issue
+     (retro skill, Candidate ledger). -->
 
 None.
 
