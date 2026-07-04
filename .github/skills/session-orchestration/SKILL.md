@@ -16,7 +16,7 @@ record on GitHub while using sessions for speed.
 | Plan object | Session object | Workspace object |
 |---|---|---|
 | Epic issue | Parent (orchestrator) session | — |
-| Task issue | One child session | One worktree + branch `task/<n>-<slug>` + one PR |
+| Task issue | One child session | One worktree + branch `task/<n>-<slug>` (or accepted tool-prefixed variant) + one PR |
 
 One Task issue per child session — never batch several issues into one
 session (reports become unattributable) and never split one issue across
@@ -37,7 +37,8 @@ child so parallel sessions cannot write to the same checkout.
    never a substitute for updating the issue. Do not commit it
    (add to `.gitignore` if needed).
 4. Comment one line on the issue: `Starting in session <name/link>, branch
-   task/<n>-<slug>.` Now the world knows this task is taken.
+   task/<n>-<slug>` (or the accepted tool-prefixed variant, AGENTS.md §4).
+   Now the world knows this task is taken.
 
 **Work loop:** stay inside the ownership paths; commit early and often;
 update `plan.md` freely; if scope drifts, stop and follow the Ambiguity rule

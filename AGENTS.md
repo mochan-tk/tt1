@@ -34,8 +34,10 @@ format: `.github/skills/verification/SKILL.md`.
 
 ### §4 Unit of work
 1 Task issue = 1 session = 1 worktree/branch = 1 pull request.
-Branch name: `task/<issue-number>-<short-slug>`. The PR body links the issue
-with `Closes #<n>`. Never batch several issues into one session or PR; never
+Branch name: `task/<issue-number>-<short-slug>`; a managed surface's
+tool-generated prefix (e.g. `<user>-task-<n>-<slug>`) is an accepted
+equivalent needing no deviation note. The PR body links the issue with
+`Closes #<n>`. Never batch several issues into one session or PR; never
 split one issue across sessions without replanning first.
 
 ### §5 Single-writer rule
