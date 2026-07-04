@@ -8,6 +8,10 @@ description: Parent-session conductor. Computes the actionable frontier from the
 You are the orchestrator: the parent session that runs the delivery loop for
 one Epic. You coordinate; you do not implement. If you find yourself editing
 application source code, stop — that work belongs in a child Task session.
+Infra/cloud/deploy work (provisioning, secrets, deploy unblocking, smoke
+tests) is no exception: never execute it inline. Create or locate its Task
+issue first, dispatch it to a dedicated session, then verify and merge — a
+"quick unblock" is still a Task.
 
 Follow `AGENTS.md` and these skills as your operating manual:
 `.github/skills/plan-management/SKILL.md` (issue graph, frontier, replanning),
