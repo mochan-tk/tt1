@@ -61,6 +61,7 @@ docs/agreements/                   Phase-2 reviewed truth (+ retro-log.md)
 scripts/check-md-links.sh          Markdown path references resolve (scaffold-self-check)
 scripts/check-template-sync.sh     Issue forms <-> body templates in sync (scaffold-self-check)
 scripts/setup-labels.sh            Bootstrap the canonical label set
+scripts/setup-project.sh           Bootstrap the optional Projects v2 roadmap board
 scripts/setup-ruleset.sh           Bootstrap the step-5 branch ruleset (created disabled)
 scripts/tuning-status.sh           Tuned or not? (report / --ci / --quiet)
 ```
@@ -118,8 +119,14 @@ degrades every request a little.
    `scripts/setup-ruleset.sh` scripts this: it creates the ruleset with
    enforcement disabled, so a human reviews and enables it in repository
    settings (Settings → Rules → Rulesets) before it gates anything.
-6. *(Optional, org level)* define issue types (Epic/Task) and a Project with
-   a Blocked view; keep Project fields derived from issues.
+6. *(Optional)* bootstrap a Projects v2 roadmap board:
+   `scripts/setup-project.sh init --owner <login>` creates (or reuses)
+   "<repo> roadmap" with `Start date` / `Target date` fields and links it
+   to the repo; schedule issues with the `dates` subcommand. One manual
+   step remains — create the Roadmap view in the project UI (see
+   `.github/skills/plan-management/SKILL.md`, Roadmap scheduling). At org
+   level you can additionally define issue types (Epic/Task) and a Project
+   with a Blocked view; keep Project fields derived from issues.
 7. **First run:**
    - Collect sources into `docs/context/<topic>/` (`context-collection`).
    - Run `/distill-context` → agreements PR → human merges (= agreement).

@@ -79,6 +79,33 @@ gh issue view 23            # shows parent, Blocked by:, Blocking: rows
 gh issue list --label "ai:ready" --state open --json number,title,labels
 ```
 
+## Roadmap scheduling
+
+Optional: visualize Epics and Tasks as spans on a Projects v2 roadmap. The
+board stays a *view* of the issue graph — fields are derived from issues,
+never the reverse (see the Portfolio view row in the Data model).
+
+Bootstrap the board once per repository (idempotent: reuses the same-title
+project, skips existing fields, re-links safely):
+
+```bash
+scripts/setup-project.sh init --owner <login>     # creates "<repo> roadmap"
+```
+
+Set an issue's schedule span when the Task is created during decomposition,
+and update it whenever replanning moves the schedule (re-running replaces
+both dates on the existing item):
+
+```bash
+scripts/setup-project.sh dates --owner <login> --project <number> \
+  --issue <n> --start 2026-07-07 --target 2026-07-11
+```
+
+**One-time manual step:** in the project UI, add a *Roadmap* view and pick
+`Start date` / `Target date` as its date fields. View creation is not
+exposed by the GitHub API, so `init` cannot script this part; it reminds
+you on every run.
+
 ## Replanning procedure
 
 Trigger: a Task closes with recorded deviations; a `needs:replan` label
