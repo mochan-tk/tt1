@@ -1,0 +1,226 @@
+#!/usr/bin/env bash
+# setup-project.sh — bootstrap a GitHub Projects (v2) roadmap board and set
+# item dates, so Task/Epic issues can be visualized on a Projects roadmap
+# view with start/target spans.
+#
+# Idempotent: `init` reuses an open project with the same title, skips
+# date fields that already exist, and re-links safely; `dates` reuses the
+# project item when the issue is already on the board.
+#
+# Usage:
+#   setup-project.sh init  --owner <login> [--title <title>] [-R owner/repo]
+#   setup-project.sh dates --owner <login> --project <number> --issue <n>
+#                          --start YYYY-MM-DD --target YYYY-MM-DD [-R owner/repo]
+#   setup-project.sh --help
+#
+# Subcommands:
+#   init   Create (or reuse) a Projects v2 board titled "<repo> roadmap" by
+#          default, add DATE fields `Start date` and `Target date` if
+#          missing, link the project to the repository, and print the
+#          project number and URL. Re-running is a no-op.
+#   dates  Add issue <n> to project <number> (reusing the item when already
+#          present) and set both date fields. Dates must be YYYY-MM-DD; a
+#          target date earlier than the start date is rejected.
+#
+# Options:
+#   --owner <login>          Project owner login (user or org). Required.
+#   --title <title>          init: board title. Default: "<repo> roadmap".
+#   --project <number>       dates: project number (printed by init).
+#   --issue <n>              dates: issue number to schedule.
+#   --start <YYYY-MM-DD>     dates: start date.
+#   --target <YYYY-MM-DD>    dates: target date (not earlier than start).
+#   -R, --repo <owner/repo>  Target repository. Default: the repository the
+#                            current directory belongs to (via `gh repo view`).
+#   -h, --help               Show this help and exit.
+#
+# One-time manual step (not scriptable): create the Roadmap *view* in the
+# project UI and pick `Start date` / `Target date` as its date fields —
+# view creation is not exposed by the GitHub API.
+#
+# Requires: gh >= 2.95 authenticated with the `project` scope, and jq.
+# Compatible with bash 3.2 (macOS /bin/bash).
+
+set -euo pipefail
+
+# Print the header comment above (everything from line 2 to the first blank
+# line), stripped of the leading `# ` — same self-documenting pattern as the
+# other scripts/ bootstrap scripts.
+usage() { sed -n '2,/^$/{s/^# \{0,1\}//p;}' "$0"; }
+
+fail() { echo "error: $*" >&2; exit 1; }
+
+usage_error() {
+  echo "error: $*" >&2
+  echo "Run '$(basename "$0") --help' for usage." >&2
+  exit 2
+}
+
+require_tools() {
+  command -v gh >/dev/null 2>&1 || fail "gh CLI not found on PATH"
+  command -v jq >/dev/null 2>&1 || fail "jq not found on PATH"
+}
+
+REPO=""
+REPO_NAME=""
+
+resolve_repo() {
+  if [[ -z "$REPO" ]]; then
+    REPO="$(gh repo view --json nameWithOwner --jq .nameWithOwner)"
+  fi
+  [[ "$REPO" == */* ]] || usage_error "repository must be owner/repo, got: $REPO"
+  REPO_NAME="${REPO##*/}"
+}
+
+# Print the ID of the field named "$3" in project "$1" of owner "$2", or
+# nothing when the field does not exist.
+# `$name` below is a jq variable, not a shell expansion.
+# shellcheck disable=SC2016
+field_id() {
+  gh project field-list "$1" --owner "$2" --limit 100 --format json \
+    | jq -r --arg name "$3" \
+        '[.fields[] | select(.name == $name) | .id] | first // empty'
+}
+
+cmd_init() {
+  local owner="" title=""
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --owner)
+        [[ -n "${2:-}" ]] || usage_error "--owner requires a login argument"
+        owner="$2"; shift 2 ;;
+      --title)
+        [[ -n "${2:-}" ]] || usage_error "--title requires a value"
+        title="$2"; shift 2 ;;
+      -R|--repo)
+        [[ -n "${2:-}" ]] || usage_error "$1 requires an owner/repo argument"
+        REPO="$2"; shift 2 ;;
+      -h|--help)
+        usage; exit 0 ;;
+      *)
+        usage_error "unknown argument for init: $1" ;;
+    esac
+  done
+  [[ -n "$owner" ]] || usage_error "init requires --owner <login>"
+
+  require_tools
+  resolve_repo
+  [[ -n "$title" ]] || title="$REPO_NAME roadmap"
+
+  # Select strictly by exact title match among the owner's open projects, so
+  # the script never touches a project it did not create or select itself.
+  # `$title` is a jq variable, not a shell expansion.
+  local number
+  # shellcheck disable=SC2016
+  number="$(gh project list --owner "$owner" --limit 100 --format json \
+    | jq -r --arg title "$title" \
+        '[.projects[] | select(.title == $title) | .number] | first // empty')"
+
+  if [[ -n "$number" ]]; then
+    echo "Reusing project #$number ('$title') owned by $owner."
+  else
+    number="$(gh project create --owner "$owner" --title "$title" \
+      --format json --jq '.number')"
+    echo "Created project #$number ('$title') owned by $owner."
+  fi
+
+  # Creating a field whose name is taken fails, so check before creating.
+  local existing_fields field_name
+  existing_fields="$(gh project field-list "$number" --owner "$owner" \
+    --limit 100 --format json | jq -r '.fields[].name')"
+  for field_name in "Start date" "Target date"; do
+    if printf '%s\n' "$existing_fields" | grep -Fxq "$field_name"; then
+      echo "Field '$field_name' already exists; skipping."
+    else
+      gh project field-create "$number" --owner "$owner" \
+        --name "$field_name" --data-type DATE >/dev/null
+      echo "Created DATE field '$field_name'."
+    fi
+  done
+
+  # Safe to repeat: linking an already-linked repository succeeds silently.
+  gh project link "$number" --owner "$owner" --repo "$REPO"
+  echo "Linked project #$number to $REPO."
+
+  local url
+  url="$(gh project view "$number" --owner "$owner" --format json --jq '.url')"
+  echo "Project number: $number"
+  echo "Project URL:    $url"
+  echo "One-time manual step: create a Roadmap view in the project UI and"
+  echo "pick 'Start date' / 'Target date' as its date fields."
+}
+
+cmd_dates() {
+  local owner="" project="" issue="" start="" target=""
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --owner)
+        [[ -n "${2:-}" ]] || usage_error "--owner requires a login argument"
+        owner="$2"; shift 2 ;;
+      --project)
+        [[ -n "${2:-}" ]] || usage_error "--project requires a project number"
+        project="$2"; shift 2 ;;
+      --issue)
+        [[ -n "${2:-}" ]] || usage_error "--issue requires an issue number"
+        issue="$2"; shift 2 ;;
+      --start)
+        [[ -n "${2:-}" ]] || usage_error "--start requires a YYYY-MM-DD date"
+        start="$2"; shift 2 ;;
+      --target)
+        [[ -n "${2:-}" ]] || usage_error "--target requires a YYYY-MM-DD date"
+        target="$2"; shift 2 ;;
+      -R|--repo)
+        [[ -n "${2:-}" ]] || usage_error "$1 requires an owner/repo argument"
+        REPO="$2"; shift 2 ;;
+      -h|--help)
+        usage; exit 0 ;;
+      *)
+        usage_error "unknown argument for dates: $1" ;;
+    esac
+  done
+  [[ -n "$owner" && -n "$project" && -n "$issue" && -n "$start" && -n "$target" ]] \
+    || usage_error "dates requires --owner, --project, --issue, --start and --target"
+
+  # Patterns live in variables: quoted regexes break on bash 3.2.
+  local num_re='^[0-9]+$' date_re='^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+  [[ "$project" =~ $num_re ]] || usage_error "--project must be a number, got: $project"
+  [[ "$issue" =~ $num_re ]] || usage_error "--issue must be a number, got: $issue"
+  [[ "$start" =~ $date_re ]] || usage_error "--start must be YYYY-MM-DD, got: $start"
+  [[ "$target" =~ $date_re ]] || usage_error "--target must be YYYY-MM-DD, got: $target"
+  # ISO dates order correctly as strings, so [[ < ]] compares dates.
+  if [[ "$target" < "$start" ]]; then
+    usage_error "--target ($target) is earlier than --start ($start)"
+  fi
+
+  require_tools
+  resolve_repo
+
+  # Resolving the URL via the API also fails fast when the issue is missing.
+  local issue_url project_id start_field_id target_field_id item_id
+  issue_url="$(gh issue view "$issue" --repo "$REPO" --json url --jq '.url')"
+  project_id="$(gh project view "$project" --owner "$owner" --format json --jq '.id')"
+  start_field_id="$(field_id "$project" "$owner" "Start date")"
+  target_field_id="$(field_id "$project" "$owner" "Target date")"
+  [[ -n "$start_field_id" && -n "$target_field_id" ]] \
+    || fail "project #$project has no 'Start date'/'Target date' fields — run 'setup-project.sh init' first"
+
+  # item-add is idempotent: when the issue is already on the board it
+  # returns the existing item's ID instead of failing or duplicating.
+  item_id="$(gh project item-add "$project" --owner "$owner" \
+    --url "$issue_url" --format json --jq '.id')"
+
+  gh project item-edit --id "$item_id" --project-id "$project_id" \
+    --field-id "$start_field_id" --date "$start" >/dev/null
+  gh project item-edit --id "$item_id" --project-id "$project_id" \
+    --field-id "$target_field_id" --date "$target" >/dev/null
+
+  echo "Scheduled issue #$issue ($REPO) on project #$project:" \
+    "Start date $start, Target date $target."
+}
+
+case "${1:-}" in
+  init)      shift; cmd_init "$@" ;;
+  dates)     shift; cmd_dates "$@" ;;
+  -h|--help) usage; exit 0 ;;
+  "")        usage_error "missing subcommand (init or dates)" ;;
+  *)         usage_error "unknown subcommand: $1" ;;
+esac

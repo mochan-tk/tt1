@@ -5,7 +5,7 @@ template. This file tracks which template version the instance adopted and
 how to move between versions. The project's own changelog, if any, lives
 elsewhere — this file is about the scaffolding only.
 
-**Scaffold version adopted by this instance:** v0.3.0
+**Scaffold version adopted by this instance:** v0.4.0
 *(update this line when upgrading; the onboarding PR should confirm it)*
 
 ## Upgrading an instance
@@ -28,6 +28,19 @@ repository and mark the retro-log Fix cell `[upstreamed]` — see
 inherit what this one learned.
 
 ## Versions
+
+### v0.4.0 — 2026-07-04
+
+- `scripts/setup-project.sh`: scripted bootstrap for an optional GitHub
+  Projects v2 roadmap board. `init` creates (or reuses) a "<repo> roadmap"
+  project, adds `Start date` / `Target date` DATE fields if missing, and
+  links the project to the repository — idempotent re-runs. `dates` puts an
+  issue on the board (reusing the item when already present) and sets both
+  date fields, validating YYYY-MM-DD format and rejecting a target earlier
+  than the start. The Roadmap *view* itself remains a one-time manual UI
+  step (view creation is not exposed by the GitHub API). Plan-management
+  skill gains a "Roadmap scheduling" subsection; README documents the
+  optional bootstrap step. (#16)
 
 ### v0.3.0 — 2026-07-04
 
