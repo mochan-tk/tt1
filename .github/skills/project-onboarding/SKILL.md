@@ -52,7 +52,10 @@ Ask the human only what P1 could not answer, in one batch. Question bank
    defaults)?
 6. Secrets/credentials policy; anything that must stay local
    (`local` model tier)?
-7. Org-level issue types / Project board to attach?
+7. Org-level issue types / Project board to attach? (Projects v2 boards are
+   always user/org-owned; `scripts/setup-project.sh init` links the board to
+   the repo so it shows in the repo's Projects tab — an org/user board URL
+   is expected, not a misconfiguration.)
 8. Larger runners needed for the cloud agent?
 9. Existing docs to seed `docs/context/` with (do NOT distill them here)?
 10. Anything the last CI lied about (flaky/slow gates)?
