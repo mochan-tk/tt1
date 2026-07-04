@@ -21,6 +21,23 @@ helps once; fixing the asset helps every future session of every agent.
 - Scheduled hygiene: periodically ask "which always-on lines have not mattered
   recently?" and demote them (see Budget rule).
 
+## Candidate ledger
+
+The trigger fires at the second occurrence — so first occurrences must be
+counted somewhere durable. That ledger is `retro:candidate` issues (AGENTS.md
+§1: GitHub, never chat or local notes).
+
+1. **Search before filing:**
+   `gh issue list --label retro:candidate --search "<keyword>"`.
+2. **File** if absent: title `retro-candidate: <one-line friction>`, body =
+   link to the occurrence plus one line of context, label `retro:candidate`.
+3. **+1** if present: comment on the candidate with the new occurrence link.
+   Occurrence count = 1 (the filing) + N (occurrence comments).
+4. **Promote** at count >= 2: run the Procedure below; the `retro:` PR closes
+   the candidate with a comment linking the fix.
+
+The monthly hygiene job surfaces candidates overdue for promotion.
+
 ## Classify the root cause, then pick the asset
 
 | Root cause | Fix lands in |

@@ -61,7 +61,11 @@ only then) message the parent:
 | AC1 ... | `pio test -e native` -> 12 passed | pass |
 **Deviations:** <none, or what differs from the brief and why>
 **Follow-ups:** <suggested downstream issue changes, or none>
+**Scaffold friction:** <none | retro:candidate issue link>
 ```
+
+The **Scaffold friction** line is optional: fill it when you filed or +1'd a
+`retro:candidate` issue during the task (retro skill, §Candidate ledger).
 
 The message to the parent is a pointer, not a payload: outcome word + issue
 and PR links. If the parent session is gone, the record still stands — that
