@@ -16,15 +16,18 @@
 #
 # Subcommands:
 #   init   Create (or reuse) a Projects v2 board titled "<repo> roadmap" by
-#          default, add DATE fields `Start date` and `Target date` if
-#          missing, link the project to the repository, and print the
-#          project number and URL. Re-running is a no-op. Projects v2
-#          boards are always user/org-owned (repo-owned boards no longer
-#          exist); the repo link makes the board show up in the
-#          repository's Projects tab.
+#   init   Create (or reuse) a Projects v2 board titled "<repo> roadmap" by
+#          default, add DATE fields `Start date` and `Target date` and a
+#          SINGLE_SELECT field `Kind` (options Epic, Task) if missing, link
+#          the project to the repository, and print the project number and
+#          URL. Re-running is a no-op. Projects v2 boards are always
+#          user/org-owned (repo-owned boards no longer exist); the repo
+#          link makes the board show up in the repository's Projects tab.
 #   dates  Add issue <n> to project <number> (reusing the item when already
 #          present) and set both date fields. Dates must be YYYY-MM-DD; a
-#          target date earlier than the start date is rejected.
+#          target date earlier than the start date is rejected. Also sets
+#          the `Kind` field from the issue's labels (`type:epic` -> Epic,
+#          `type:task` -> Task) when the field and a matching label exist.
 #
 # Options:
 #   --owner <login>          Project owner login (user or org). Default: the
@@ -38,9 +41,10 @@
 #                            current directory belongs to (via `gh repo view`).
 #   -h, --help               Show this help and exit.
 #
-# One-time manual step (not scriptable): create the Roadmap *view* in the
-# project UI and pick `Start date` / `Target date` as its date fields —
-# view creation is not exposed by the GitHub API.
+# One-time manual steps (not scriptable): create the Roadmap *view* in the
+# project UI, pick `Start date` / `Target date` as its date fields, and set
+# "Group by" to `Kind` to separate Epics from Tasks — view creation and
+# configuration are not exposed by the GitHub API.
 #
 # Requires: gh >= 2.95 authenticated with the `project` scope, and jq.
 # Compatible with bash 3.2 (macOS /bin/bash).
@@ -86,6 +90,17 @@ field_id() {
   gh project field-list "$1" --owner "$2" --limit 100 --format json \
     | jq -r --arg name "$3" \
         '[.fields[] | select(.name == $name) | .id] | first // empty'
+}
+
+# Print the ID of option "$4" of the single-select field named "$3" in
+# project "$1" of owner "$2", or nothing when field or option is missing.
+# `$name`/`$opt` below are jq variables, not shell expansions.
+# shellcheck disable=SC2016
+option_id() {
+  gh project field-list "$1" --owner "$2" --limit 100 --format json \
+    | jq -r --arg name "$3" --arg opt "$4" \
+        '[.fields[] | select(.name == $name) | .options[]?
+          | select(.name == $opt) | .id] | first // empty'
 }
 
 cmd_init() {
@@ -145,6 +160,16 @@ cmd_init() {
     fi
   done
 
+  # Single-select field distinguishing Epics from Tasks on the board.
+  if printf '%s\n' "$existing_fields" | grep -Fxq "Kind"; then
+    echo "Field 'Kind' already exists; skipping."
+  else
+    gh project field-create "$number" --owner "$owner" \
+      --name "Kind" --data-type SINGLE_SELECT \
+      --single-select-options "Epic,Task" >/dev/null
+    echo "Created SINGLE_SELECT field 'Kind' (Epic, Task)."
+  fi
+
   # Safe to repeat: linking an already-linked repository succeeds silently.
   gh project link "$number" --owner "$owner" --repo "$REPO"
   echo "Linked project #$number to $REPO."
@@ -156,8 +181,9 @@ cmd_init() {
   url="$(gh project view "$number" --owner "$owner" --format json --jq '.url')"
   echo "Project number: $number"
   echo "Project URL:    $url"
-  echo "One-time manual step: create a Roadmap view in the project UI and"
-  echo "pick 'Start date' / 'Target date' as its date fields."
+  echo "One-time manual steps: create a Roadmap view in the project UI, pick"
+  echo "'Start date' / 'Target date' as its date fields, and set 'Group by'"
+  echo "to 'Kind' to separate Epics from Tasks."
 }
 
 cmd_dates() {
@@ -207,8 +233,10 @@ cmd_dates() {
   [[ -n "$owner" ]] || owner="$REPO_OWNER"
 
   # Resolving the URL via the API also fails fast when the issue is missing.
-  local issue_url project_id start_field_id target_field_id item_id
-  issue_url="$(gh issue view "$issue" --repo "$REPO" --json url --jq '.url')"
+  local issue_json issue_url issue_labels project_id start_field_id target_field_id item_id
+  issue_json="$(gh issue view "$issue" --repo "$REPO" --json url,labels)"
+  issue_url="$(jq -r '.url' <<<"$issue_json")"
+  issue_labels="$(jq -r '.labels[].name' <<<"$issue_json")"
   project_id="$(gh project view "$project" --owner "$owner" --format json --jq '.id')"
   start_field_id="$(field_id "$project" "$owner" "Start date")"
   target_field_id="$(field_id "$project" "$owner" "Target date")"
@@ -227,6 +255,37 @@ cmd_dates() {
 
   echo "Scheduled issue #$issue ($REPO) on project #$project:" \
     "Start date $start, Target date $target."
+
+  # Derive Kind from the scaffold's canonical labels (setup-labels.sh).
+  local kind=""
+  if printf '%s\n' "$issue_labels" | grep -Fxq "type:epic"; then
+    kind="Epic"
+  elif printf '%s\n' "$issue_labels" | grep -Fxq "type:task"; then
+    kind="Task"
+  fi
+  if [[ -z "$kind" ]]; then
+    echo "Note: issue #$issue has neither 'type:epic' nor 'type:task' label;" \
+      "leaving 'Kind' unset."
+    return 0
+  fi
+
+  # Older boards (init run before the Kind field existed) stay usable:
+  # setting Kind is best-effort, with a pointer to re-run init.
+  local kind_field_id kind_option_id
+  kind_field_id="$(field_id "$project" "$owner" "Kind")"
+  if [[ -z "$kind_field_id" ]]; then
+    echo "Note: project #$project has no 'Kind' field;" \
+      "re-run 'setup-project.sh init' to add it."
+    return 0
+  fi
+  kind_option_id="$(option_id "$project" "$owner" "Kind" "$kind")"
+  [[ -n "$kind_option_id" ]] \
+    || fail "field 'Kind' on project #$project has no '$kind' option"
+
+  gh project item-edit --id "$item_id" --project-id "$project_id" \
+    --field-id "$kind_field_id" --single-select-option-id "$kind_option_id" \
+    >/dev/null
+  echo "Set Kind = $kind for issue #$issue."
 }
 
 case "${1:-}" in
